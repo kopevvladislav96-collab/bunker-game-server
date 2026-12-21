@@ -12,7 +12,7 @@ import {
   SPECIAL_CARDS_POOL,
 } from './data/gameData.js';
 import { Player, PlayerCards, Room, TraitKey } from './types.js';
-import { loadRoomFromStore, saveRoomToStore } from './store.js';
+import { loadRoomFromStore, recordGameOutcome, saveRoomToStore } from './store.js';
 
 const rooms = new Map<string, Room>();
 
@@ -429,6 +429,7 @@ export function advancePhase(code: string, playerId: string): { room?: Room; err
       if (aliveCount <= room.bunkerCapacity) {
         room.phase = 'gameover';
         addLog(room, 'Игра окончена! Состав бункера сформирован.');
+        void recordGameOutcome(room.players.map((p) => ({ name: p.name, won: !p.eliminated })));
       } else {
         room.round += 1;
         room.phase = 'reveal';
@@ -550,6 +551,7 @@ function finalizeVoting(room: Room) {
     if (aliveCount <= room.bunkerCapacity) {
       room.phase = 'gameover';
       addLog(room, 'Места в бункере распределены! Игра окончена.');
+      void recordGameOutcome(room.players.map((p) => ({ name: p.name, won: !p.eliminated })));
     } else {
       room.phase = 'vote_result';
     }

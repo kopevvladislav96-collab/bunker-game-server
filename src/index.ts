@@ -20,6 +20,7 @@ import {
   useSpecialCard,
 } from './gameEngine.js';
 import { Room, TraitKey } from './types.js';
+import { getLeaderboard, getPlayerStats } from './store.js';
 
 const PORT = Number(process.env.PORT || 3001);
 
@@ -29,6 +30,22 @@ app.use(express.json());
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'bunker-server' });
+});
+
+app.get('/stats/:name', async (req, res) => {
+  const stats = await getPlayerStats(req.params.name || '');
+  const winRate = stats.games > 0 ? Math.round((stats.wins / stats.games) * 100) : 0;
+  res.json({ ...stats, winRate });
+});
+
+app.get('/leaderboard', async (_req, res) => {
+  const list = await getLeaderboard(20);
+  res.json(
+    list.map((s) => ({
+      ...s,
+      winRate: s.games > 0 ? Math.round((s.wins / s.games) * 100) : 0,
+    }))
+  );
 });
 
 const server = http.createServer(app);
