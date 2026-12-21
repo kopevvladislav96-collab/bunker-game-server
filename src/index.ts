@@ -7,10 +7,12 @@ import {
   advancePhase,
   castVote,
   createRoom,
+  ensureRoomLoaded,
   forceFinalizeVoting,
   getRoom,
   handleDisconnect,
   joinRoom,
+  persistRoom,
   revealTrait,
   serializeRoomForPlayer,
   startGame,
@@ -35,6 +37,7 @@ const io = new Server(server, {
 });
 
 function broadcastRoom(room: Room) {
+  persistRoom(room);
   for (const p of room.players) {
     if (p.connected && p.socketId) {
       io.to(p.socketId).emit('room:state', serializeRoomForPlayer(room, p.id));
@@ -55,10 +58,11 @@ io.on('connection', (socket) => {
 
   socket.on(
     'room:join',
-    (
+    async (
       payload: { code: string; playerName: string; playerId?: string },
       cb?: (res: { ok: boolean; playerId?: string; roomCode?: string; error?: string }) => void
     ) => {
+      await ensureRoomLoaded(payload.code);
       const result = joinRoom(payload.code, socket.id, payload.playerName, payload.playerId);
       if (result.error || !result.room || !result.player) {
         cb?.({ ok: false, error: result.error || 'Не удалось войти' });

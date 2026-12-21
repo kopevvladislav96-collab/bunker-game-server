@@ -12,6 +12,7 @@ import {
   SPECIAL_CARDS_POOL,
 } from './data/gameData.js';
 import { Player, PlayerCards, Room, TraitKey } from './types.js';
+import { loadRoomFromStore, saveRoomToStore } from './store.js';
 
 const rooms = new Map<string, Room>();
 
@@ -56,6 +57,22 @@ function addLog(room: Room, text: string) {
 
 export function getRoom(code: string): Room | undefined {
   return rooms.get(code.toUpperCase());
+}
+
+export async function ensureRoomLoaded(code: string): Promise<Room | undefined> {
+  const upper = code.trim().toUpperCase();
+  const existing = rooms.get(upper);
+  if (existing) return existing;
+  const restored = await loadRoomFromStore(upper);
+  if (restored) {
+    rooms.set(upper, restored);
+    return restored;
+  }
+  return undefined;
+}
+
+export function persistRoom(room: Room): void {
+  saveRoomToStore(room);
 }
 
 export function createRoom(socketId: string, playerName: string): { room: Room; player: Player } {
